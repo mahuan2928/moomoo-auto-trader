@@ -1,0 +1,89 @@
+# Moomoo Auto Trader
+
+An extensible framework for automated US equity trading using the **Moomoo / Futu Open API (OpenD)** for execution, paired with modular data ingestion (market, news, policy), NLP-based sentiment analysis, and strategy/risk orchestration.
+
+## High-Level Architecture
+
+```
++------------------------+          +----------------------+          +-----------------+
+|  Data Ingestion Layer  |  ---->   |  Strategy & Risk     |  ---->   |  Execution Hub  |
+|  - Futu quotes/level2  |          |  - Technical signals |          |  - Futu OpenD   |
+|  - External APIs       |          |  - NLP sentiment     |          |  - Paper/live   |
+|  - SEC/Fed feeds       |          |  - Risk guards       |          |  - Logging      |
++------------------------+          +----------------------+          +-----------------+
+                                ^                                         |
+                                |                                         v
+                          +------------------+                     +-----------------+
+                          |  Persistence     |  <---------------  |  Monitoring &   |
+                          |  - SQLite/PG     |                     |  Alerting CLI   |
+                          +------------------+                     +-----------------+
+```
+
+### Core modules (located under `src/moomoo_auto_trader`)
+
+| Module            | Responsibility |
+|-------------------|----------------|
+| `config/`         | Settings management (dotenv, YAML, secret handling) |
+| `core/`           | Event loop, scheduler, service lifecycle |
+| `data/`           | Futu market adapter, optional external market APIs |
+| `news/`           | News/policy feeds, NLP sentiment + classification |
+| `strategy/`       | Signal engine, feature pipelines, portfolio logic |
+| `risk/`           | Position sizing, exposure caps, compliance rules |
+| `execution/`      | Order routing via Futu SDK (paper + live) |
+| `cli/`            | Typer-based CLI entry points (run loops, backtests) |
+| `utils/`          | Shared helpers (logging, time, persistence) |
+
+## Futu / Moomoo OpenD Setup
+
+1. **Install OpenD**
+   - Download the latest OpenD gateway (macOS/Win) from [https://openapi.futunn.com/futu-api-doc/opend/intro.html](https://openapi.futunn.com/futu-api-doc/opend/intro.html).
+   - Install & launch it locally (runs as a desktop tray app).
+
+2. **Login & configure**
+   - Sign in with the same Moomoo credentials you trade with.
+   - In OpenD settings, enable: *API access*, *US trading permissions*, and *quote subscriptions* you need.
+   - Note the **OpenD TCP port** (default 11111) and make sure `127.0.0.1:<port>` is reachable.
+
+3. **Account binding**
+   - Approve the client device inside OpenD; set a **trading password** (needed for order APIs).
+   - Enable *paper trading* mode first; switch to live once strategies are validated.
+
+4. **SDK credentials**
+   - The client SDK connects using host/port only (no API key). Authentication happens through the logged-in OpenD instance.
+   - Keep OpenD running whenever you run the automation. Without it, the SDK cannot reach Moomoo servers.
+
+## Local Environment Setup
+
+```bash
+cd moomoo-auto-trader
+python -m venv .venv && source .venv/bin/activate
+pip install --upgrade pip
+pip install -e .
+cp .env.example .env  # (to be added) configure OpenD host, ports, news API keys, etc.
+```
+
+The CLI entry point (`moomoo-trader`) will expose subcommands such as:
+
+- `run-data-loop` – subscribe to quotes/news and persist them
+- `run-strategy` – execute the strategy engine + risk manager
+- `run-paper` – end-to-end loop publishing paper orders
+- `backtest` – historical strategy evaluation
+
+## Roadmap
+
+1. **Scaffolding (this commit)**
+   - Package layout, config schema, CLI skeleton.
+2. **Futu Adapter (next)**
+   - Streaming quotes, order placement, account state wrappers.
+3. **News/Pipeline**
+   - Feed connectors (NewsAPI / SEC / Fed), NLP sentiment classification.
+4. **Strategy & Risk**
+   - Feature pipeline + baseline rules (e.g., sentiment-weighted MA cross, volatility filter).
+5. **Execution + Monitoring**
+   - Paper/live trading orchestration, alerting, dashboards.
+
+## Notes
+
+- This repository intentionally separates **data acquisition**, **signal generation**, and **execution** so you can iterate or swap components safely.
+- External API keys (news feeds, alternative data) are pulled from environment variables; we’ll flesh out `.env.example` alongside the implementation.
+- For compliance/safety: include dry-run and manual-approval switches even after automation works.
