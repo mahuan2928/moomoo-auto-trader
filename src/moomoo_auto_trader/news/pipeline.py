@@ -11,6 +11,7 @@ import feedparser
 from textblob import TextBlob
 
 from ..config import Settings
+from .analyzers import OpenAINewsAnalyzer
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,10 @@ class NewsItem:
     url: str
     sentiment: float | None = None
     policy_tags: List[str] | None = None
+    impact_score: float | None = None
+    direction: Optional[str] = None
+    confidence: float | None = None
+    thesis: Optional[str] = None
 
 
 class NewsPipeline:
@@ -31,6 +36,12 @@ class NewsPipeline:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.analyzer: Optional[OpenAINewsAnalyzer] = None
+        if settings.openai.enabled:
+            try:
+                self.analyzer = OpenAINewsAnalyzer(settings)
+            except Exception as exc:  # pragma: no cover
+                logger.warning("Disabling OpenAI analyzer: %s", exc)
 
     def fetch_feed(self, feed_url: str, source: str) -> Iterable[NewsItem]:
         parsed = feedparser.parse(feed_url)
@@ -51,8 +62,15 @@ class NewsPipeline:
     def enrich(self, item: NewsItem) -> NewsItem:
         text = f"{item.title}\n{item.summary}"
         item.sentiment = self.run_sentiment(text)
-        # TODO: add policy classification via keyword/LLM modules
-        item.policy_tags = []
+        item.policy_tags = item.policy_tags or []
+        if self.analyzer:
+            analysis = self.analyzer.analyze(item)
+            if analysis:
+                item.policy_tags = analysis.get("policy_topics", item.policy_tags)
+                item.impact_score = analysis.get("impact_score")
+                item.direction = analysis.get("direction")
+                item.confidence = analysis.get("confidence")
+                item.thesis = analysis.get("thesis")
         return item
 
     def collect(self) -> List[NewsItem]:

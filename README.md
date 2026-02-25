@@ -87,3 +87,13 @@ The CLI entry point (`moomoo-trader`) will expose subcommands such as:
 - This repository intentionally separates **data acquisition**, **signal generation**, and **execution** so you can iterate or swap components safely.
 - External API keys (news feeds, alternative data) are pulled from environment variables; we’ll flesh out `.env.example` alongside the implementation.
 - For compliance/safety: include dry-run and manual-approval switches even after automation works.
+
+
+### Enabling OpenAI news analysis
+
+1. Set `OPENAI__ENABLED=true` in `.env`.
+2. Provide your API key via `OPENAI_API_KEY=sk-...` (or whichever env var you configured in `openai.api_key_env`).
+3. Install dependencies (the `openai` package is already declared).
+4. The news pipeline will automatically request structured policy/impact summaries for each fetched article and feed them into the strategy layer.
+
+Use this sparingly—LLM calls can be rate-limited and billable. The pipeline logs and skips articles if the API responds with errors.

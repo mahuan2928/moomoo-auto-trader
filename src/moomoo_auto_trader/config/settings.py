@@ -47,6 +47,14 @@ class RiskSettings(BaseModel):
     take_profit_pct: float = 0.05
 
 
+class OpenAISettings(BaseModel):
+    enabled: bool = False
+    model: str = "gpt-4o-mini"
+    temperature: float = 0.2
+    max_output_tokens: int = 600
+    api_key_env: str = "OPENAI_API_KEY"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -57,6 +65,7 @@ class Settings(BaseSettings):
     news: NewsSettings = Field(default_factory=NewsSettings)
     strategy: StrategySettings = Field(default_factory=StrategySettings)
     risk: RiskSettings = Field(default_factory=RiskSettings)
+    openai: OpenAISettings = Field(default_factory=OpenAISettings)
 
 
 @lru_cache()
