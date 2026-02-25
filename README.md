@@ -88,6 +88,37 @@ The CLI entry point (`moomoo-trader`) will expose subcommands such as:
 - External API keys (news feeds, alternative data) are pulled from environment variables; we’ll flesh out `.env.example` alongside the implementation.
 - For compliance/safety: include dry-run and manual-approval switches even after automation works.
 
+## Quick-start manual
+
+1. **Clone + install**
+   ```bash
+   git clone https://github.com/mahuan2928/moomoo-auto-trader.git
+   cd moomoo-auto-trader
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install --upgrade pip
+   pip install -e .
+   python -m textblob.download_corpora
+   ```
+2. **Configure environment**
+   - Copy `.env.example` → `.env`.
+   - Fill in `FUTU__HOST/PORT`, `FUTU__ENABLE_TRADING` (keep `false` until live), trading password, news feeds (`NEWS__SOURCES__*`), and optional OpenAI keys (`OPENAI__*`).
+3. **Set up Futu OpenD**
+   - Install OpenD, log in with your Moomoo account, enable API + US trading permissions, confirm the TCP port, and keep OpenD running.
+4. **Verify config**
+   ```bash
+   moomoo-trader show-config
+   ```
+5. **Dry-run the strategy**
+   ```bash
+   moomoo-trader run-once --tickers AAPL,MSFT,SPY
+   ```
+   This pulls news (plus OpenAI impact analysis if enabled), fetches quotes via OpenD, computes strategy/risk decisions, and places **simulate** orders.
+6. **Automate**
+   - Wrap the CLI call in a cron/systemd job or a small Python loop for continuous monitoring.
+7. **Go live (optional)**
+   - After validating, flip `FUTU__ENABLE_TRADING=true`, ensure OpenD has trading password access, and rerun the process. Monitor logs closely.
+
+Tip: keep OpenD + the CLI output visible so you can respond to authentication prompts or API rate limits quickly.
 
 ### Enabling OpenAI news analysis
 
